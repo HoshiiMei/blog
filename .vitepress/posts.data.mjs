@@ -58,13 +58,13 @@ function getPost(md, file, postDir, asFeed = false) {
     console.warn(`⚠️  posts/${file} 缺少 frontmatter date，将使用文件修改时间（部署后可能不稳定）`)
   }
 
-  const href = file.endsWith('/index.md')
-    ? `posts/${file.replace(/\/index\.md$/, '.html')}`
-    : `posts/${file.replace(/\.md$/, '.html')}`
+  const sourcePath = `posts/${file}`
+  const href = sourcePath.replace(/\/index\.md$/, '/').replace(/\.md$/, '.html')
 
   const post = {
     title: data.title,
     href,
+    sourcePath,
     create: +new Date(data.date) || timestamp,
     update: timestamp,
     tags: data.tags,

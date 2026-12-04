@@ -1,28 +1,41 @@
 <template>
-  <div class="toc">
+  <nav class="toc" aria-label="本文目录">
     <div class="toc-body">
-      <ol>
+      <button
+        type="button"
+        class="toc-toggle"
+        :aria-expanded="expanded"
+        aria-controls="article-toc-links"
+        @click="expanded = !expanded"
+      >
+        本文目录
+        <i class="fa" :class="expanded ? 'fa-chevron-up' : 'fa-chevron-down'" aria-hidden="true"></i>
+      </button>
+      <ol id="article-toc-links" :class="{ 'toc-expanded': expanded }">
         <li
           v-for="(h, i) in data"
           :key="h.slug"
           :class="['h' + h.level, { active: active === i }]"
         >
-          <a :href="'#' + h.slug">
+          <a :href="'#' + h.slug" :aria-current="active === i ? 'location' : undefined">
             <span class="toc-text">{{ h.title }}</span>
           </a>
         </li>
       </ol>
     </div>
-  </div>
+  </nav>
 </template>
 
 <script setup lang="ts">
 import { type Header } from 'vitepress'
+import { ref } from 'vue'
 
 defineProps<{
   data: Header[]
   active: number
 }>()
+
+const expanded = ref(false)
 </script>
 
 <style lang="scss">
@@ -32,6 +45,10 @@ defineProps<{
   right: 24px;
   width: 220px;
   z-index: 50;
+}
+
+.toc-toggle {
+  display: none;
 }
 
 /* 灰色悬浮胶囊：囊括包括标题文字在内的整个目录 */
@@ -156,7 +173,44 @@ html.dark .toc li.active::before {
 
 @media (max-width: 1024px) {
   .toc {
+    position: static;
+    width: auto;
+    margin: 0.5em 0.5em 1em;
+  }
+
+  .toc-body {
+    border-radius: 12px;
+    padding: 0 16px;
+  }
+
+  .toc-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    min-height: 44px;
+    color: var(--color-text);
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .toc ol {
     display: none;
+    max-height: 50vh;
+    padding-bottom: 8px;
+  }
+
+  .toc ol.toc-expanded {
+    display: block;
+  }
+
+  .toc li a {
+    padding: 7px 4px;
+  }
+
+  .toc .toc-text {
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
 }
 </style>

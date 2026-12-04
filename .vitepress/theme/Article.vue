@@ -11,6 +11,7 @@
         </a>
       </div>
     </div>
+    <TOC v-if="tocHeaders.length" :data="tocHeaders" :active="active" />
     <Content class="content" />
     <div class="content nav">
       <span>
@@ -27,12 +28,11 @@
       </span>
     </div>
     <Waline v-if="isPost" ref="waline" />
-    <TOC :data="tocHeaders" :active="active" />
   </div>
 </template>
 
 <script setup lang="ts">
-import { useData, useRoute } from 'vitepress'
+import { useData } from 'vitepress'
 import { onMounted, onUnmounted, ref, computed, watch, nextTick } from 'vue'
 import katex from 'katex'
 import renderMathInElement from 'katex/dist/contrib/auto-render.mjs'
@@ -44,12 +44,11 @@ import TOC from './TOC.vue'
 
 const data = useData()
 const base = data.site.value.base
-const route = useRoute()
 const active = ref(0)
 const waline = ref<InstanceType<typeof Waline>>()
 
-const isPost = computed(() => posts.findIndex(p => p.href == route.path.replace(base, '')) !== -1)
-const postIndex = computed(() => posts.findIndex(p => p.href == route.path.replace(base, '')))
+const postIndex = computed(() => posts.findIndex(p => p.sourcePath === data.page.value.relativePath))
+const isPost = computed(() => postIndex.value !== -1)
 
 // 目录只显示到三级标题，更深层级不进导航
 const tocHeaders = computed(() => data.page.value.headers.filter(h => h.level <= 3))
@@ -247,6 +246,7 @@ onUnmounted(() => {
   }
 
   h1 { font-size: 2em; margin: 1.2em 0 0.6em; }
+  h2[id], h3[id] { scroll-margin-top: 72px; }
   h2 {
     font-size: 1.5em;
     margin: 1.5em 0 0.6em;
