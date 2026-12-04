@@ -3,9 +3,14 @@
     <div class="section">
       <i class="fa-regular fa-bookmark"></i> <span class="section-label">Article</span>
     </div>
-    <div class="card" v-for="p in posts">
-      <div class="image" @click="goPost(base + p.href)">
-        <div class="image-bg" :style="coverStyle(p)"></div>
+    <div class="card" v-for="p in posts" :key="p.href">
+      <div class="image">
+        <a class="post-link" :href="base + p.href">
+          <div class="image-bg" :style="coverStyle(p)"></div>
+          <div class="overlay-bottom">
+            <h2 class="title">{{ p.title }}</h2>
+          </div>
+        </a>
         <div class="image-overlay">
           <div class="overlay-top">
             <div class="date">
@@ -13,22 +18,11 @@
               发布于 {{ new Date(p.create).toLocaleDateString('sv-SE') }}
             </div>
             <div class="tags">
-              <template v-if="click">
-                <a v-for="t in p.tags" href="#" @click="click(t)">
-                  <i class="fa-solid fa-tag"></i>
-                  {{ t }}
-                </a>
-              </template>
-              <template v-else>
-                <a v-for="t in p.tags" :href="`${base}tags/?q=${t}`">
-                  <i class="fa fa-tag"></i>
-                  {{ t }}
-                </a>
-              </template>
+              <a v-for="t in p.tags" :key="t" :href="`${base}tags/?q=${encodeURIComponent(t)}`" @click="onTagClick($event, t)">
+                <i class="fa fa-tag"></i>
+                {{ t }}
+              </a>
             </div>
-          </div>
-          <div class="overlay-bottom">
-            <div class="title">{{ p.title }}</div>
           </div>
         </div>
       </div>
@@ -44,9 +38,8 @@
 
 <script setup lang="ts">
 import { type PostData } from '../posts.data'
-import { useData, useRouter } from 'vitepress'
+import { useData } from 'vitepress'
 const base = useData().site.value.base
-const router = useRouter()
 const { posts, click = null } = defineProps<{
   posts: PostData[]
   click?: (tag: string) => void
@@ -56,15 +49,16 @@ const imageMap = import.meta.glob('/posts/**/images/*.{png,jpg,webp}', { eager: 
 
 function coverStyle(p: PostData) {
   if (!p.cover) return ''
-  const dir = p.href.replace(/\.html$/, '')
+  const dir = p.dir === '.' ? 'posts' : `posts/${p.dir}`
   const url = imageMap[`/${dir}/${p.cover}`] as string
   if (url) return `background-image: url(${url})`
   return ''
 }
 
-function goPost(url: string) {
-  // 使用 VitePress 路由跳转，避免整页刷新，让页面切换动画生效
-  router.go(url)
+function onTagClick(event: MouseEvent, tag: string) {
+  if (!click || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
+  event.preventDefault()
+  click(tag)
 }
 </script>
 
@@ -122,8 +116,23 @@ function goPost(url: string) {
     position: relative;
     height: 360px;
     border-radius: 10px 10px 0 0;
-    cursor: pointer;
     overflow: hidden;
+  }
+
+  .post-link {
+    position: absolute;
+    inset: 0;
+
+    &:focus-visible {
+      outline: 3px solid var(--color-accent);
+      outline-offset: -3px;
+    }
+
+    &:hover .title,
+    &:focus-visible .title {
+      text-decoration: underline;
+      text-underline-offset: 4px;
+    }
   }
 
   .image-bg {
@@ -140,10 +149,7 @@ function goPost(url: string) {
 
   .image-overlay {
     position: absolute;
-    inset: 0;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
+    inset: 0 0 auto;
     pointer-events: none;
 
     // 标签链接需要可点击
@@ -161,6 +167,8 @@ function goPost(url: string) {
   }
 
   .overlay-bottom {
+    position: absolute;
+    inset: auto 0 0;
     display: flex;
     align-items: center;
     justify-content: flex-start;
@@ -169,7 +177,6 @@ function goPost(url: string) {
     background: rgba(0, 0, 0, 0.25);
     backdrop-filter: blur(6px);
     -webkit-backdrop-filter: blur(6px);
-    pointer-events: auto;
   }
 
   .date {
@@ -219,13 +226,6 @@ function goPost(url: string) {
     font-size: 24px;
     margin: 0;
     line-height: 1.4;
-    transition: color 0.2s ease-out;
-
-    &:hover {
-      color: var(--color-accent);
-      text-decoration: underline;
-      text-underline-offset: 4px;
-    }
   }
 
   // ===== 摘要区 =====

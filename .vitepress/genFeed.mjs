@@ -23,7 +23,7 @@ async function genFeed() {
   })
 
   posts.forEach((post) => {
-    const filePath = post.href.replace(/\.html$/, '/index.html')
+    const filePath = post.sourcePath.replace(/\.md$/, '.html')
     const file = path.resolve(cwd, `.vitepress/dist/${filePath}`)
     const rendered = fs.readFileSync(file, 'utf-8')
     const content = rendered.match(
@@ -31,10 +31,11 @@ async function genFeed() {
     )
     if (!content) return
 
+    const link = new URL(post.href, url).href
     feed.addItem({
       title: post.title,
-      id: `${url}${post.href}`,
-      link: `${url}${post.href}`,
+      id: link,
+      link,
       description: post.excerpt,
       content: content[1],
       author: [
